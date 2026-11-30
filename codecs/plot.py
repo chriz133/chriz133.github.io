@@ -2,7 +2,7 @@
 
     python plot.py            # 1080p plots (from results.csv)
     python plot.py 720        # 720p plots  (from results_720p.csv, files start with 720p_)
-    python plot.py compare    # 1080p vs 720p in one picture
+    python plot.py compare    # 1080p vs 720p in one picture (plus the upscaled quality comparison)
 """
 import sys
 
@@ -74,9 +74,30 @@ def plot_compare():
     plt.savefig("6_compare_1080p_vs_720p.png", dpi=120)
 
 
+def plot_compare_upscaled():
+    """Quality of 1080p vs 720p upscaled to 1080p, both compared with the 1080p original."""
+    data_1080 = pd.read_csv("results.csv")
+    data_720 = pd.read_csv("results_720p.csv")
+
+    fig, axes = plt.subplots(1, 3, figsize=(16, 4.5))
+    for ax, metric in zip(axes, ["psnr", "ssim", "vmaf"]):
+        for codec, color in COLORS.items():
+            rows = data_1080[data_1080.codec == codec]
+            ax.plot(rows.actual_kbps, rows[metric], "o-", color=color, label=f"{codec} 1080p")
+            rows = data_720[data_720.codec == codec]
+            ax.plot(rows.actual_kbps, rows[metric + "_up"], "o--", color=color,
+                    label=f"{codec} 720p upscaled")
+        ax.set_ylabel(metric)
+        style(ax)
+        ax.legend(fontsize=7)
+    plt.tight_layout()
+    plt.savefig("7_compare_upscaled_quality.png", dpi=120)
+
+
 mode = sys.argv[1] if len(sys.argv) > 1 else "1080"
 if mode == "compare":
     plot_compare()
+    plot_compare_upscaled()
 elif mode == "1080":
     plot_resolution("results.csv", prefix="")
 else:

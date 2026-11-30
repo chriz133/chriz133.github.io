@@ -4,6 +4,10 @@ quality, encoding time/energy and decoding time/energy.
     python measure.py        # 1080p -> results.csv
     python measure.py 720    # 720p  -> results_720p.csv
 
+For 720p the quality is measured twice:
+  psnr / ssim / vmaf              -> compared with the 720p original
+  psnr_up / ssim_up / vmaf_up     -> decoded video upscaled to 1080p, compared with the 1080p original
+
 If you stop the script, start it again: runs already in the csv are skipped.
 """
 import csv
@@ -45,6 +49,8 @@ CODECS = {
 
 COLUMNS = ["codec", "target_kbps", "actual_kbps", "psnr", "ssim", "vmaf",
            "enc_time_s", "enc_energy_wh", "dec_time_s", "dec_energy_wh"]
+if HEIGHT != 1080:
+    COLUMNS += ["psnr_up", "ssim_up", "vmaf_up"]
 
 
 # ------------------------------------------------------------- helpers
@@ -78,10 +84,9 @@ def decode_to_y4m(encoded_file):
     return decoded
 
 
-def quality(encoded_file):
-    """Return (PSNR, SSIM, VMAF) of the encoded file compared with the original."""
-    decoded = decode_to_y4m(encoded_file)
-    result = run(f"ffmpeg -i {decoded} -i {REF} -lavfi "
+def compare(video, reference):
+    """Return (PSNR, SSIM, VMAF) of a video compared with a reference video."""
+    result = run(f"ffmpeg -i {video} -i {reference} -lavfi "
                  f"'[0:v][1:v]psnr;[0:v][1:v]ssim;[0:v][1:v]libvmaf' -f null -")
     text = result.stderr                  # ffmpeg prints the scores here
 
@@ -91,6 +96,21 @@ def quality(encoded_file):
     return (find(r"PSNR.*average:([\d.]+)"),
             find(r"SSIM.*All:([\d.]+)"),
             find(r"VMAF score: ([\d.]+)"))
+
+
+def quality(encoded_file):
+    """Return the quality scores of an encoded file.
+    1080p: (psnr, ssim, vmaf) vs the 1080p original.
+    720p:  the same vs the 720p original, plus the 3 scores again after
+           upscaling the decoded video to 1080p and comparing with the 1080p original."""
+    decoded = decode_to_y4m(encoded_file)
+    scores = compare(decoded, REF)
+    if HEIGHT != 1080:
+        upscaled = f"{OUT}/upscaled.y4m"
+        run(f"ffmpeg -y -v error -i {decoded} -vf scale=1920:1080:flags=bicubic "
+            f"-pix_fmt yuv420p {upscaled}")
+        scores += compare(upscaled, "ref.y4m")
+    return scores
 
 
 def load_results():
@@ -123,13 +143,13 @@ for codec, (extension, encode_cmd, decode_cmd) in CODECS.items():
 
         enc_time, enc_energy = measure(encode_cmd.format(i=REF, b=bitrate, o=encoded_file))
         dec_time, dec_energy = measure(decode_cmd.format(o=encoded_file))
-        psnr, ssim, vmaf = quality(encoded_file)
+        scores = quality(encoded_file)
 
         # real bitrate of the file: bytes -> bits -> per second -> kbit/s
         actual_kbps = round(os.path.getsize(encoded_file) * 8 / CLIP_SECONDS / 1000)
 
-        rows.append([codec, bitrate, actual_kbps, psnr, ssim, vmaf,
-                     enc_time, enc_energy, dec_time, dec_energy])
+        rows.append([codec, bitrate, actual_kbps, *scores[:3],
+                     enc_time, enc_energy, dec_time, dec_energy, *scores[3:]])
         save_results(rows)                # save after every run
 
 print(f"done -> {RESULTS}")

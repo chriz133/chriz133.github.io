@@ -73,5 +73,18 @@ Time and energy were measured with CodeCarbon (energy on a Mac is only an estima
 <li>720p encodes in about half the time and energy: it has only 44% of the pixels.</li>
 <li>The overall picture is the same at both resolutions: SVT-AV1 and vvenc give the best quality at low bitrates, x264 is the fastest, and vvenc is the slowest and uses the most energy.</li>
 </ul>
+
+<h3>Fair comparison: 720p upscaled to 1080p</h3>
+<p>The plot above compares each version with its <em>own</em> original, so it is not a fair 720p vs 1080p comparison.
+Here we decode the 720p video, scale it up to 1080p and compare it with the <b>1080p original</b>, just like the 1080p video.
+Solid line = 1080p, dashed line = 720p upscaled. Left to right: PSNR, SSIM, VMAF.</p>
+<img src="7_compare_upscaled_quality.png" alt="1080p vs 720p upscaled to 1080p">
+<ul>
+<li><b>Low bitrates (up to about 1 Mbit/s):</b> 720p upscaled is as good as 1080p or better. For x264 and x265 it is clearly better
+(for example x264 at 1 Mbit/s: VMAF 43 vs 32). For SVT-AV1 and vvenc the two are close (1080p is only 2&ndash;7 VMAF points ahead).</li>
+<li><b>High bitrates (3 Mbit/s and more):</b> 1080p is better for every codec (for example SVT-AV1 at 5 Mbit/s: VMAF 89 vs 84).
+There are enough bits to keep the extra detail, and upscaling cannot bring detail back.</li>
+<li>So the switch point is somewhere between 1 and 3 Mbit/s. Below it, spending the bits on fewer pixels pays off; above it, 1080p wins.</li>
+</ul>
 </body>
 </html>
