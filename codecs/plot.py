@@ -54,8 +54,8 @@ def plot_resolution(csv_file, prefix):
 
 def plot_compare():
     """1080p (solid line) vs 720p (dashed line): VMAF, encoding time, encoding energy."""
-    results = [("1080p", "-", pd.read_csv("results.csv")),
-               ("720p", "--", pd.read_csv("results_720p.csv"))]
+    results = [("1080p", "o-", pd.read_csv("results.csv")),     # circles, solid line
+               ("720p", "s--", pd.read_csv("results_720p.csv"))]  # squares, dashed line
     metrics = [("vmaf", "VMAF (higher = better)", False),
                ("enc_time_s", "encoding time (s)", True),
                ("enc_energy_wh", "encoding energy (Wh)", True)]
@@ -65,11 +65,11 @@ def plot_compare():
         for codec, color in COLORS.items():
             for resolution, line, data in results:
                 rows = data[data.codec == codec]
-                ax.plot(rows.actual_kbps, rows[column], "o" + line,
+                ax.plot(rows.actual_kbps, rows[column], line,
                         color=color, label=f"{codec} {resolution}")
         ax.set_ylabel(label)
         style(ax, log_y)
-        ax.legend(fontsize=7)
+        ax.legend(fontsize=7, handlelength=3.5)   # long handles so dashes are visible
     plt.tight_layout()
     plt.savefig("6_compare_1080p_vs_720p.png", dpi=120)
 
@@ -85,11 +85,11 @@ def plot_compare_upscaled():
             rows = data_1080[data_1080.codec == codec]
             ax.plot(rows.actual_kbps, rows[metric], "o-", color=color, label=f"{codec} 1080p")
             rows = data_720[data_720.codec == codec]
-            ax.plot(rows.actual_kbps, rows[metric + "_up"], "o--", color=color,
+            ax.plot(rows.actual_kbps, rows[metric + "_up"], "s--", color=color,
                     label=f"{codec} 720p upscaled")
         ax.set_ylabel(metric)
         style(ax)
-        ax.legend(fontsize=7)
+        ax.legend(fontsize=7, handlelength=3.5)   # long handles so dashes are visible
     plt.tight_layout()
     plt.savefig("7_compare_upscaled_quality.png", dpi=120)
 
